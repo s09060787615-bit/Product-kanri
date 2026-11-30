@@ -48,6 +48,7 @@
     .help summary { font-size: 15px; font-weight: 700; padding: 2px 0; }
     .help ul { margin: 6px 0; padding-left: 18px; font-size: 14px; line-height: 1.6; }
     .help li { margin-bottom: 4px; }
+    .help-caution { margin-top: 4px; padding: 6px 8px; border-radius: 6px; background: #fef3c7; color: #92400e; font-size: 13px; font-weight: 600; }
     .help-table { border-collapse: collapse; font-size: 13px; margin: 4px 0 8px; width: 100%; }
     .help-table th, .help-table td { border: 1px solid #e5e7eb; padding: 4px 6px; text-align: left; }
     .help-table th { background: #f9fafb; font-weight: 600; }
@@ -486,7 +487,8 @@
         <ul>
           <li>未出品の商品を<b>1件だけ</b>選ぶと「出品準備」ボタンが出ます。</li>
           <li>「写真を追加」で商品の写真を選ぶと、ドライブに保存されます（×で一覧から外せます）。</li>
-          <li>「<b>AIで商品名・説明文を作る</b>」で、先頭3枚の写真から商品名（65文字以内・先頭に商品ID）と商品説明を作ります。20秒ほどかかります。</li>
+          <li>「<b>AIで商品名・説明文を作る</b>」で、先頭3枚の写真から商品名（65文字以内・先頭に商品ID）と商品説明を作ります。20秒ほどかかります。
+            <div class="help-caution">⚠ AIは間違った情報や、見た目では本来判断できない情報を記入することがあるので、必ず内容を確認してから使用してください。</div></li>
           <li>テンプレートを選ぶと説明文の最後に差し込まれます。テンプレートは「設定」で登録します。</li>
           <li>直したら「保存」。「コピー」でヤフオクに貼り付けられます。</li>
           <li>やり直したいときは、画面の一番下の「出品準備を削除」を開き、商品IDを入力して削除します（写真はドライブに残ります）。</li>
