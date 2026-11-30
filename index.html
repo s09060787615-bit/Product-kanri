@@ -43,6 +43,16 @@
     .settings-section { border-top: 1px solid #e5e7eb; padding-top: 10px; }
     .settings-section h2 { font-size: 15px; margin: 0 0 4px; }
 
+    /* 使い方 */
+    .help details { border-top: 1px solid #e5e7eb; padding: 8px 0 2px; }
+    .help summary { font-size: 15px; font-weight: 700; padding: 2px 0; }
+    .help ul { margin: 6px 0; padding-left: 18px; font-size: 14px; line-height: 1.6; }
+    .help li { margin-bottom: 4px; }
+    .help-table { border-collapse: collapse; font-size: 13px; margin: 4px 0 8px; width: 100%; }
+    .help-table th, .help-table td { border: 1px solid #e5e7eb; padding: 4px 6px; text-align: left; }
+    .help-table th { background: #f9fafb; font-weight: 600; }
+    .header-buttons button { padding: 10px 12px; }
+
     /* 出品準備 */
     .prep-area {
       position: fixed; inset: 0; z-index: 15;
@@ -351,6 +361,7 @@
         <div class="muted" id="syncInfo">読み込み中…</div>
       </div>
       <div class="header-buttons">
+        <button onclick="openHelp()">使い方</button>
         <button onclick="openSettings()">設定</button>
         <button id="syncBtn" class="btn-primary" onclick="syncNow()">今すぐ同期</button>
       </div>
@@ -419,6 +430,141 @@
       </div>
     </div>
 
+  </div>
+
+  <!-- 使い方（右上の「使い方」ボタン）。項目ごとに開け閉めできる。管理番号の項目は使う行先（いろは）だけに出す -->
+  <div class="prep-area" id="helpArea" hidden>
+    <div class="prep-modal help">
+      <div class="prep-head">
+        <div>使い方</div>
+        <button onclick="closeHelp()">閉じる</button>
+      </div>
+
+      <details open>
+        <summary>一覧の見方</summary>
+        <ul>
+          <li>この画面には、<b><span class="help-dest"></span>に仕分けた商品</b>（仕分け日が 2026/09/01 以降）が並びます。新しい仕分け日が上です。</li>
+          <li>上のタブ（未出品・出品済・入札あり・入金済み・梱包済み・出荷済み・戻り・処理済み・すべて）で状態ごとに絞り込めます。数字は件数です。</li>
+          <li>検索欄に商品ID・商品名<span class="only-manage-number">・管理番号</span>を入れると絞り込めます。</li>
+          <li>商品の一覧は1時間ごとに自動で新しくなります。今すぐ新しくしたいときは右上の「<b>今すぐ同期</b>」を押します（20秒ほどかかります）。</li>
+          <li>「出品準備あり」は出品準備を保存した商品、「本体反映待ち」はまだ在庫表に反映されていない入力がある商品です。</li>
+        </ul>
+      </details>
+
+      <details>
+        <summary>商品を選ぶ（タップ・QR読み取り）</summary>
+        <ul>
+          <li>商品をタップすると選択されます（もう一度タップで外れます）。「全選択」で今のタブの商品をまとめて選べます。</li>
+          <li>「<b>QRを読み取って商品を選ぶ</b>」でカメラが開き、ラベルのQRを続けて何枚でも読めます。読むたびに選択に加わります。</li>
+          <li>読み終わったら「完了」を押すと、先頭に「読み取り」タブができ、読み取った商品だけが並びます。</li>
+          <li>カメラが起動しないときは、同じ画面の「<b>写真を撮って読み取る</b>」でラベルを撮影してください。</li>
+          <li>商品を選ぶと画面の下に入力欄が出ます。<b>選んだ商品すべてにできる操作のボタンだけ</b>が出ます（状態の違う商品を混ぜると、出ないボタンがあります）。</li>
+        </ul>
+      </details>
+
+      <details>
+        <summary>出品登録（未出品 → 出品済）</summary>
+        <ul>
+          <li>未出品の商品を選び、出品者と出品日を選んで「<b>出品登録</b>」を押します。在庫表にもすぐ記入されます。</li>
+          <li>出品者は右上の「設定」で追加・削除できます。</li>
+          <li>出品日を直したいときは、「修正・取り消し」の「出品の取り消し」をしてから登録し直します。</li>
+        </ul>
+      </details>
+
+      <details class="only-manage-number">
+        <summary>管理番号（例：64-1）</summary>
+        <ul>
+          <li>出品登録すると、「<b>月番号-連番</b>」の管理番号が自動で付きます。月番号は出品日の月で、2026年11月が64、12月が65と毎月1ずつ増えます。連番はその月の1から順番です。</li>
+          <li>まとめて出品登録したときは、商品IDの順に番号が付きます。付いた番号は登録したときの表示と、一覧の「No.64-1」で確認できます。</li>
+          <li>「出品の取り消し」をすると番号は消え、登録し直すと新しい番号が付きます。キャンセル・再出品では番号は変わりません。</li>
+          <li>印刷の管理表にも商品IDの横に載ります。</li>
+        </ul>
+      </details>
+
+      <details>
+        <summary>出品準備（写真・AIで商品名と説明文）</summary>
+        <ul>
+          <li>未出品の商品を<b>1件だけ</b>選ぶと「出品準備」ボタンが出ます。</li>
+          <li>「写真を追加」で商品の写真を選ぶと、ドライブに保存されます（×で一覧から外せます）。</li>
+          <li>「<b>AIで商品名・説明文を作る</b>」で、先頭3枚の写真から商品名（65文字以内・先頭に商品ID）と商品説明を作ります。20秒ほどかかります。</li>
+          <li>テンプレートを選ぶと説明文の最後に差し込まれます。テンプレートは「設定」で登録します。</li>
+          <li>直したら「保存」。「コピー」でヤフオクに貼り付けられます。</li>
+          <li>やり直したいときは、画面の一番下の「出品準備を削除」を開き、商品IDを入力して削除します（写真はドライブに残ります）。</li>
+        </ul>
+      </details>
+
+      <details>
+        <summary>進捗（入札あり〜出荷済み）</summary>
+        <ul>
+          <li>出品済の商品を選んで「<b>進める ▶</b>」を押すと、次の段階に1つ進みます：出品済 → 入札あり → 入金済み → 梱包済み → 出荷済み。</li>
+          <li>途中を飛ばすことはできません（1段階ずつ）。入力欄の「進める」の横に行き先が出ます。</li>
+        </ul>
+        <table class="help-table">
+          <tr><th>今の段階</th><th>できること</th></tr>
+          <tr><td>未出品</td><td>出品登録 ／ 戻り登録（出品前の返品）</td></tr>
+          <tr><td>出品済</td><td>進める ／ 戻り登録（売れずに返品）</td></tr>
+          <tr><td>入札あり</td><td>進める ／ キャンセル・再出品 ／ 戻り登録</td></tr>
+          <tr><td>入金済み</td><td>進める</td></tr>
+          <tr><td>梱包済み</td><td>進める ／ キャンセル・再出品 ／ 戻り登録</td></tr>
+          <tr><td>出荷済み</td><td>完了</td></tr>
+        </table>
+      </details>
+
+      <details>
+        <summary>戻り登録（返品）</summary>
+        <ul>
+          <li>こちらに返品する商品を選び、戻り日を入れて「<b>戻り登録</b>」を押します。在庫表にもすぐ記入され、状態が「戻り」になります。</li>
+          <li>戻り登録できるのは、未出品・出品済・入札あり・梱包済みの商品です。</li>
+        </ul>
+      </details>
+
+      <details>
+        <summary>修正・取り消し</summary>
+        <ul>
+          <li>入力欄の一番下の「<b>修正・取り消し</b>」を開くと出ます（押し間違えないよう普段は閉じています）。</li>
+          <li><b>キャンセル・再出品</b>：入札あり・梱包済みの商品を出品済に戻します（再出品の回数が数えられます）。</li>
+          <li><b>進捗を一つ戻す</b>：進めすぎたときに1段階戻します。</li>
+          <li><b>出品の取り消し</b>：出品済の商品を未出品に戻します（出品者・出品日を消します）。</li>
+          <li><b>戻り日の取り消し</b>：戻り登録を取り消します。</li>
+          <li><b>処理済みにする</b>：未出品のまま残っているけれど、すでに返却・販売された商品を「処理済み」タブにまとめます。「処理済みを外す」で元に戻せます。</li>
+        </ul>
+      </details>
+
+      <details>
+        <summary>集計</summary>
+        <ul>
+          <li>上の「集計」で、週ごと（月曜〜日曜）・月ごとの件数を見られます。</li>
+          <li>登録＝仕分け日、出品＝出品日、出荷済み＝「出荷済み」にした日で数えます。</li>
+        </ul>
+      </details>
+
+      <details>
+        <summary>印刷（管理表）</summary>
+        <ul>
+          <li>上の「印刷」で出品日の期間を選ぶと、その期間に出品した商品の管理表（A4横・1枚30件・QRつき）を作ります。</li>
+          <li>「出品者を表示する」で出品者の表示を切り替えられます。戻り・処理済みの商品は載りません（戻りは選ぶと載せられます）。</li>
+          <li>印刷の設定は「横向き」「倍率100%」にしてください。</li>
+        </ul>
+      </details>
+
+      <details>
+        <summary>設定</summary>
+        <ul>
+          <li>右上の「設定」で、<b>出品者</b>（追加・削除した時点で保存）と、出品準備で使う<b>テンプレート</b>（名前と本文を入れて「テンプレートを保存」）を登録できます。</li>
+        </ul>
+      </details>
+
+      <details>
+        <summary>困ったとき</summary>
+        <ul>
+          <li><b>一覧が古い・登録したばかりの商品がない</b>：「今すぐ同期」を押してください。</li>
+          <li><b>QRで「一覧にありません」と出る</b>：行先が違う、仕分け日が 2026/09/01 より前、登録したばかり（「今すぐ同期」で出ます）のどれかです。</li>
+          <li><b>カメラが起動しない</b>：「写真を撮って読み取る」を使ってください。LINE などのアプリ内ブラウザではなく、Safari・Chrome で開いてください。</li>
+          <li><b>「鍵がありません」と出る</b>：案内された商品管理ページのURLを一度開いてください。</li>
+          <li><b>保存できずにエラーが出る</b>：表示された内容のとおりにしてください。分からないときは、その文言を担当者に伝えてください。</li>
+        </ul>
+      </details>
+    </div>
   </div>
 
   <!-- 設定（右上の「設定」ボタン）：出品者の登録・テンプレートの登録 -->
@@ -924,6 +1070,17 @@
     // ==========================================
     // 設定（右上の「設定」ボタン）：出品者の登録・テンプレートの登録
     // ==========================================
+    // 使い方（ヘルプ）。管理番号の項目は使う行先（いろは）だけに出す
+    function openHelp() {
+      document.querySelectorAll(".help-dest").forEach(el => { el.textContent = data.destination || (app ? app.name : ""); });
+      document.querySelectorAll(".only-manage-number").forEach(el => { el.hidden = !data.manageNumberEnabled; });
+      document.getElementById("helpArea").hidden = false;
+    }
+
+    function closeHelp() {
+      document.getElementById("helpArea").hidden = true;
+    }
+
     function openSettings() {
       if (!app || !apiToken) return showMessage("先に商品管理ページのURLを開いてください。", "error");
       renderStaff();
