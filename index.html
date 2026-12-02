@@ -319,6 +319,7 @@
     .minus { margin-top: 8px; border-top: 1px dashed #e5e7eb; padding-top: 6px; }
     .minus summary { font-size: 12px; font-weight: 600; color: #9ca3af; }
     .minus-buttons { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .skip-buttons { display: contents; }
     .btn-minus {
       background: #fff;
       border: 1px dashed #d1d5db;
@@ -525,6 +526,7 @@
         <ul>
           <li>入力欄の一番下の「<b>修正・取り消し</b>」を開くと出ます（押し間違えないよう普段は閉じています）。</li>
           <li class="help-cancel"><b>キャンセル・再出品</b>：<span id="helpCancel"></span>の商品を出品済に戻します（再出品の回数が数えられます）。</li>
+          <li class="help-skip"><b>出品済 → <span id="helpSkip"></span></b>：出品済の商品だけ、途中を飛ばして一気にその段階にします（入札・入金をまとめて済ませたときなど）。</li>
           <li><b>進捗を一つ戻す</b>：進めすぎたときに1段階戻します。</li>
           <li><b>出品の取り消し</b>：出品済の商品を未出品に戻します（出品者・出品日を消します）。</li>
           <li><b>戻り日の取り消し</b>：戻り登録を取り消します。</li>
@@ -642,6 +644,8 @@
       <details class="minus" id="minusBox" ontoggle="renderActionBar()">
         <summary>修正・取り消し</summary>
         <div class="minus-buttons">
+          <!-- 出品済の商品だけ、途中を飛ばして一気に動かす（行先の設定にある先だけ。renderActionBar で作る） -->
+          <span id="skipButtons" class="skip-buttons"></span>
           <button class="btn-minus" data-action="cancel" onclick="moveProgress('cancel')">キャンセル・再出品</button>
           <button class="btn-minus" data-action="prev" onclick="moveProgress('prev')">◀ 進捗を一つ戻す</button>
           <button class="btn-minus" data-action="clearListing" onclick="clearFields(['出品者', '出品日'])">出品の取り消し</button>
@@ -907,6 +911,11 @@
       const stage = flowStageOf(item);
       const i = flow.indexOf(stage);
       if (item["状態"] === "戻り") return { error: id + " は戻りのため進捗を変えられません。" };
+      if (direction.indexOf("skip:") === 0) {
+        const to = direction.slice(5);
+        if (stage !== "出品済") return { error: id + " は「" + stage + "」のため飛ばせません（できるのは出品済の商品だけです）。" };
+        return { from: stage, to: to };
+      }
       if (direction === "cancel") {
         const allowed = data.cancelAllowedStages || [];
         if (allowed.indexOf(stage) === -1) {
@@ -934,13 +943,16 @@
       if (errors.length) return showMessage(errors.slice(0, 5).join("\n") + (errors.length > 5 ? "\nほか" + (errors.length - 5) + "件" : ""), "error");
 
       const lines = items.map((item, n) => item["商品ID"] + "：" + moves[n].from + " → " + moves[n].to);
-      const label = { next: "進捗を進めます", prev: "進捗を一つ戻します", cancel: "キャンセルして再出品（出品済）に戻します" }[direction];
+      const skipTo = direction.indexOf("skip:") === 0 ? direction.slice(5) : "";
+      const label = skipTo ? "途中を飛ばして「" + skipTo + "」にします"
+        : { next: "進捗を進めます", prev: "進捗を一つ戻します", cancel: "キャンセルして再出品（出品済）に戻します" }[direction];
       if (!confirm(label + "。\n\n" + lines.slice(0, 10).join("\n") +
         (lines.length > 10 ? "\nほか" + (lines.length - 10) + "件" : ""))) return;
       call("moveProgress", [items.map(i => i["キー"]), direction], result => {
         selected.clear();
         setData(result);
-        const done = { next: "進捗を進めました。", prev: "進捗を一つ戻しました。", cancel: "キャンセル・再出品にしました。" }[direction];
+        const done = skipTo ? "「" + skipTo + "」にしました。"
+          : { next: "進捗を進めました。", prev: "進捗を一つ戻しました。", cancel: "キャンセル・再出品にしました。" }[direction];
         showMessage(done + "（" + items.length + "件）", "success");
       });
     }
@@ -1040,6 +1052,7 @@
         return: returned || (data.returnAllowedStages || []).indexOf(stage) !== -1,
         cancel: !returned && (data.cancelAllowedStages || []).indexOf(stage) !== -1,
         prev: !returned && i >= 2,
+        skip: !returned && stage === "出品済" && (data.skipTargets || []).length > 0,
         clearListing: !returned && stage === "出品済",
         clearReturn: !!item["戻り日"],
         prep: !returned && stage === "未出品" // 出品準備（1件だけ選んだときに出す。renderActionBar で件数を見る）
@@ -1053,6 +1066,21 @@
       bar.classList.toggle("show", selected.size > 0);
 
       const items = selectedItems();
+      // 出品済から飛ばすボタン（行先の設定にある先だけ）
+      const skipBox = document.getElementById("skipButtons");
+      const skipKey = (data.skipTargets || []).join(",");
+      if (skipBox.dataset.key !== skipKey) {
+        skipBox.dataset.key = skipKey;
+        skipBox.innerHTML = "";
+        (data.skipTargets || []).forEach(to => {
+          const b = document.createElement("button");
+          b.className = "btn-minus";
+          b.dataset.action = "skip";
+          b.textContent = "出品済 → " + to + "（途中を飛ばす）";
+          b.onclick = () => moveProgress("skip:" + to);
+          skipBox.appendChild(b);
+        });
+      }
       // 出品準備は1件だけ選んだときだけ
       const all = name => items.length > 0 && (name !== "prep" || items.length === 1) &&
         items.every(i => allowedActions(i)[name]);
@@ -1065,7 +1093,7 @@
         stages.length === 1 && all("next") ? stages[0] + " → " + flow[flow.indexOf(stages[0]) + 1] : "";
 
       const mainActions = ["listing", "prep", "next", "return"].some(all);
-      const minusActions = ["cancel", "prev", "clearListing", "clearReturn", "done", "undone"].some(all);
+      const minusActions = ["skip", "cancel", "prev", "clearListing", "clearReturn", "done", "undone"].some(all);
       document.getElementById("minusBox").hidden = !minusActions;
       // 選択がなくなったら閉じておく（次に選んだときに開いたままにしない）
       if (!minusActions || !items.length) document.getElementById("minusBox").open = false;
@@ -1091,6 +1119,9 @@
       document.getElementById("helpReturn").textContent = ret.join("・");
       document.getElementById("helpCancel").textContent = cancel.join("・");
       document.querySelectorAll(".help-cancel").forEach(el => { el.hidden = !cancel.length; });
+      const skip = data.skipTargets || [];
+      document.getElementById("helpSkip").textContent = skip.join("・");
+      document.querySelectorAll(".help-skip").forEach(el => { el.hidden = !skip.length; });
       document.querySelectorAll("#helpArea tr[data-stage]").forEach(tr => {
         const s = tr.dataset.stage;
         tr.hidden = flow.indexOf(s) === -1;
