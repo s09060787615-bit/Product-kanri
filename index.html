@@ -445,7 +445,7 @@
         <summary>一覧の見方</summary>
         <ul>
           <li>この画面には、<b><span class="help-dest"></span>に仕分けた商品</b>（仕分け日が 2026/09/01 以降）が並びます。新しい仕分け日が上です。</li>
-          <li>上のタブ（未出品・出品済・入札あり・入金済み・梱包済み・出荷済み・戻り・処理済み・すべて）で状態ごとに絞り込めます。数字は件数です。</li>
+          <li>上のタブ（<span id="helpTabs"></span>）で状態ごとに絞り込めます。数字は件数です。</li>
           <li>検索欄に商品ID・商品名<span class="only-manage-number">・管理番号</span>を入れると絞り込めます。</li>
           <li>商品の一覧は1時間ごとに自動で新しくなります。今すぐ新しくしたいときは右上の「<b>今すぐ同期</b>」を押します（20秒ほどかかります）。</li>
           <li>「出品準備あり」は出品準備を保存した商品、「本体反映待ち」はまだ在庫表に反映されていない入力がある商品です。</li>
@@ -496,19 +496,19 @@
       </details>
 
       <details>
-        <summary>進捗（入札あり〜出荷済み）</summary>
+        <summary>進捗</summary>
         <ul>
-          <li>出品済の商品を選んで「<b>進める ▶</b>」を押すと、次の段階に1つ進みます：出品済 → 入札あり → 入金済み → 梱包済み → 出荷済み。</li>
+          <li>出品済の商品を選んで「<b>進める ▶</b>」を押すと、次の段階に1つ進みます：<span id="helpFlow"></span>。</li>
           <li>途中を飛ばすことはできません（1段階ずつ）。入力欄の「進める」の横に行き先が出ます。</li>
         </ul>
         <table class="help-table">
           <tr><th>今の段階</th><th>できること</th></tr>
-          <tr><td>未出品</td><td>出品登録 ／ 戻り登録（出品前の返品）</td></tr>
-          <tr><td>出品済</td><td>進める ／ 戻り登録（売れずに返品）</td></tr>
-          <tr><td>入札あり</td><td>進める ／ キャンセル・再出品 ／ 戻り登録</td></tr>
-          <tr><td>入金済み</td><td>進める</td></tr>
-          <tr><td>梱包済み</td><td>進める ／ キャンセル・再出品 ／ 戻り登録</td></tr>
-          <tr><td>出荷済み</td><td>完了</td></tr>
+          <tr data-stage="未出品"><td>未出品</td><td>出品登録 ／ 戻り登録（出品前の返品）</td></tr>
+          <tr data-stage="出品済"><td>出品済</td><td>進める ／ 戻り登録（売れずに返品）</td></tr>
+          <tr data-stage="入札あり"><td>入札あり</td><td>進める ／ キャンセル・再出品 ／ 戻り登録</td></tr>
+          <tr data-stage="入金済み"><td>入金済み</td><td>進める</td></tr>
+          <tr data-stage="梱包済み"><td>梱包済み</td><td>進める ／ キャンセル・再出品 ／ 戻り登録</td></tr>
+          <tr data-stage="出荷済み"><td>出荷済み</td><td>完了</td></tr>
         </table>
       </details>
 
@@ -516,7 +516,7 @@
         <summary>戻り登録（返品）</summary>
         <ul>
           <li>こちらに返品する商品を選び、戻り日を入れて「<b>戻り登録</b>」を押します。在庫表にもすぐ記入され、状態が「戻り」になります。</li>
-          <li>戻り登録できるのは、未出品・出品済・入札あり・梱包済みの商品です。</li>
+          <li>戻り登録できるのは、<span id="helpReturn"></span>の商品です。</li>
         </ul>
       </details>
 
@@ -524,7 +524,7 @@
         <summary>修正・取り消し</summary>
         <ul>
           <li>入力欄の一番下の「<b>修正・取り消し</b>」を開くと出ます（押し間違えないよう普段は閉じています）。</li>
-          <li><b>キャンセル・再出品</b>：入札あり・梱包済みの商品を出品済に戻します（再出品の回数が数えられます）。</li>
+          <li class="help-cancel"><b>キャンセル・再出品</b>：<span id="helpCancel"></span>の商品を出品済に戻します（再出品の回数が数えられます）。</li>
           <li><b>進捗を一つ戻す</b>：進めすぎたときに1段階戻します。</li>
           <li><b>出品の取り消し</b>：出品済の商品を未出品に戻します（出品者・出品日を消します）。</li>
           <li><b>戻り日の取り消し</b>：戻り登録を取り消します。</li>
@@ -809,7 +809,12 @@
       if (fromHash) history.replaceState(null, "", location.pathname + location.search);
     })();
 
-    const TABS = ["未出品", "出品済", "入札あり", "入金済み", "梱包済み", "出荷済み", "戻り", "処理済み", "すべて"];
+    // タブ：進捗の流れ（行先ごと。いろはは 未出品・出品済・出荷済み）＋ 戻り・処理済み・すべて
+    const DEFAULT_FLOW = ["未出品", "出品済", "入札あり", "入金済み", "梱包済み", "出荷済み"];
+    function tabList() {
+      const flow = (data.progressFlow && data.progressFlow.length) ? data.progressFlow : DEFAULT_FLOW;
+      return flow.concat(["戻り", "処理済み", "すべて"]);
+    }
 
     let data = { items: [], staff: [], rejected: [] };
     let currentTab = "未出品";
@@ -976,7 +981,7 @@
     function render() {
       // タブ（件数付き）
       // QRで読み取った商品があれば先頭に「読み取り」タブを出す
-      const tabs = (scannedKeys.size ? ["読み取り"] : []).concat(TABS);
+      const tabs = (scannedKeys.size ? ["読み取り"] : []).concat(tabList());
       document.getElementById("tabs").innerHTML = tabs.map(t => {
         const n = t === "すべて" ? data.items.length
           : t === "読み取り" ? data.items.filter(i => scannedKeys.has(i["キー"])).length
@@ -1077,6 +1082,27 @@
     function openHelp() {
       document.querySelectorAll(".help-dest").forEach(el => { el.textContent = data.destination || (app ? app.name : ""); });
       document.querySelectorAll(".only-manage-number").forEach(el => { el.hidden = !data.manageNumberEnabled; });
+      // 進捗の段階は行先ごとに違う（いろはは 出品済 → 出荷済み）
+      const flow = (data.progressFlow && data.progressFlow.length) ? data.progressFlow : DEFAULT_FLOW;
+      const cancel = data.cancelAllowedStages || [];
+      const ret = data.returnAllowedStages || [];
+      document.getElementById("helpTabs").textContent = tabList().join("・");
+      document.getElementById("helpFlow").textContent = flow.slice(1).join(" → ");
+      document.getElementById("helpReturn").textContent = ret.join("・");
+      document.getElementById("helpCancel").textContent = cancel.join("・");
+      document.querySelectorAll(".help-cancel").forEach(el => { el.hidden = !cancel.length; });
+      document.querySelectorAll("#helpArea tr[data-stage]").forEach(tr => {
+        const s = tr.dataset.stage;
+        tr.hidden = flow.indexOf(s) === -1;
+        // 段階ごとにできること（行先の設定から作る）
+        const acts = [];
+        if (s === "未出品") acts.push("出品登録");
+        const i = flow.indexOf(s);
+        if (i >= 1 && i < flow.length - 1) acts.push("進める");
+        if (cancel.indexOf(s) !== -1) acts.push("キャンセル・再出品");
+        if (ret.indexOf(s) !== -1) acts.push("戻り登録" + (s === "未出品" ? "（出品前の返品）" : s === "出品済" ? "（売れずに返品）" : ""));
+        tr.cells[1].textContent = acts.length ? acts.join(" ／ ") : "完了";
+      });
       document.getElementById("helpArea").hidden = false;
     }
 
@@ -1411,10 +1437,22 @@
       return qr.createSvgTag({ cellSize: 2, margin: 0, scalable: true });
     }
 
+    // 手書き用のチェック欄（出品済のあとの段階。行先ごと：いろはは 出荷済 だけ）
+    const CHECK_LABELS = { "入札あり": "入札<br>あり", "入金済み": "入金<br>済", "梱包済み": "梱包<br>済", "出荷済み": "出荷<br>済" };
+    function checkStages() {
+      return ((data.progressFlow && data.progressFlow.length) ? data.progressFlow : DEFAULT_FLOW).slice(2);
+    }
+    function checkHeads() {
+      return checkStages().map(s => '<th class="c-chk">' + (CHECK_LABELS[s] || esc(s)) + '</th>').join("");
+    }
+    function checkCells() {
+      return checkStages().map(() => '<td class="c-chk"></td>').join("");
+    }
+
     function sheetRow(item, no, withSeller) {
       if (!item) {
         return '<tr><td class="c-no">' + no + '</td><td class="c-qr"></td><td class="c-name"></td>' +
-          '<td class="c-chk"></td><td class="c-chk"></td><td class="c-chk"></td><td class="c-chk"></td></tr>';
+          checkCells() + '</tr>';
       }
       return '<tr><td class="c-no">' + no + '</td>' +
         '<td class="c-qr">' + qrSvg(item["商品ID"]) + '</td>' +
@@ -1422,7 +1460,7 @@
           (item["管理番号"] ? '<span class="s-no">No.' + esc(item["管理番号"]) + '</span>' : '') +
           '<span class="s-name">' + esc(item["商品名"]) + '</span></div>' +
           (withSeller && item["出品者"] ? '<div class="s-seller">出品者：' + esc(item["出品者"]) + '</div>' : '') + '</td>' +
-        '<td class="c-chk"></td><td class="c-chk"></td><td class="c-chk"></td><td class="c-chk"></td></tr>';
+        checkCells() + '</tr>';
     }
 
     function sheetTable(items, startNo, withSeller) {
@@ -1430,7 +1468,7 @@
       for (let i = 0; i < PRINT_ROWS; i++) rows += sheetRow(items[i], startNo + i, withSeller);
       return '<table class="sheet-table"><thead><tr>' +
         '<th class="c-no">NO</th><th class="c-qr">QR</th><th>商品名</th>' +
-        '<th class="c-chk">入札<br>あり</th><th class="c-chk">入金<br>済</th><th class="c-chk">梱包<br>済</th><th class="c-chk">出荷<br>済</th>' +
+        checkHeads() +
         '</tr></thead><tbody>' + rows + '</tbody></table>';
     }
 
